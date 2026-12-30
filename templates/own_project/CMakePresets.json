@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "${sourceDir}/third-party/llbase/cmake/starm-clang.cmake",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "MY_APP_BOARD": "generic_stm32g431cbu"
+      }
+    },
+    {
+      "name": "g431",
+      "displayName": "STM32G431CBU (no SVD download)",
+      "inherits": "base"
+    },
+    {
+      "name": "g431-svd",
+      "displayName": "STM32G431CBU (device.svd download)",
+      "inherits": "base",
+      "cacheVariables": {
+        "MY_APP_SVD": "STM32G431"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "g431", "configurePreset": "g431" },
+    { "name": "g431-svd", "configurePreset": "g431-svd" }
+  ]
+}
