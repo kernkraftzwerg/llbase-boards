@@ -1,8 +1,10 @@
 /**
  * Minimal application: system clock, LED and a cooperative 500 ms blinker.
  *
- * The LED pin is board specific (PC13 is only an example); with a concrete
- * board use setup::led(board::gpio_led_builtin).
+ * The LED pin is board specific: board::gpio_c13 exists on the generic_* boards
+ * (PC13 is only an example there). A concrete board aliases its LED as
+ * board::gpio_led_builtin (see templates/own_board) and calls
+ * setup::led(board::gpio_led_builtin).
  */
 #include "board.h"
 #include "setup.h"

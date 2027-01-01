@@ -27,7 +27,8 @@ namespace setup
  * @brief System clock configuration (libopencm3 style).
  *
  * The predefined profiles below cover the common cases; a project-specific
- * clock is an own ClockConfig constant passed to clock(). Fields:
+ * clock is an own constexpr ClockConfig constant passed as template argument
+ * to clock<cfg>(). Fields:
  *   hz      resulting SYSCLK in Hz
  *   pllm    PLL M divider (1..16); 0 selects HSI directly without PLL
  *   plln    PLL N multiplier (8..127)
@@ -93,8 +94,9 @@ inline void clock_apply(const ClockConfig &cfg)
     llbase::PendRunnable::init();
 }
 
-/// Last profile set with clock() - restored by clock_resume() (value copy).
-inline ClockConfig clock_normal = clock_pll170;
+/// Last profile set with clock() - restored by clock_resume(). Points to the
+/// profile constant in flash, so only the pointer lives in RAM.
+inline const ClockConfig *clock_normal = &clock_pll170;
 
 /// Enable the port clock of the given pin (GPIOA..GPIOG on STM32G4).
 inline void port_clock_enable(const llbase::gpio::Base &pin)
@@ -117,12 +119,18 @@ inline void port_clock_enable(const llbase::gpio::Base &pin)
 
 /**
  * @brief Set the system clock and remember the profile for clock_resume().
- * @param cfg Clock profile (default: maximum clock, clock_pll170).
+ *
+ * The profile is a reference template argument, so it has to be a constant
+ * with static storage duration (all clock_* profiles are) and stays in flash;
+ * only the pointer in detail::clock_normal is kept in RAM.
+ *
+ * @tparam Cfg Clock profile (default: maximum clock, clock_pll170).
  */
-inline void clock(const ClockConfig &cfg = clock_pll170)
+template <const ClockConfig &Cfg = clock_pll170>
+inline void clock()
 {
-    detail::clock_apply(cfg);
-    detail::clock_normal = cfg;
+    detail::clock_apply(Cfg);
+    detail::clock_normal = &Cfg;
 }
 
 /// Reduce the system clock for low-power operation (HSI 16 MHz, range 2).
@@ -135,11 +143,11 @@ inline void clock_low()
  * @brief Restore the system clock after clock_low() or a Stop mode.
  *
  * After Stop mode the controller resumes on HSI; call this after pwr::enter()
- * returns. Re-applies the profile last passed to clock().
+ * returns. Re-applies the profile last set with clock().
  */
 inline void clock_resume()
 {
-    detail::clock_apply(detail::clock_normal);
+    detail::clock_apply(*detail::clock_normal);
 }
 
 /**

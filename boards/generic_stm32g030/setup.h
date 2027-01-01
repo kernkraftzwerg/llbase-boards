@@ -76,8 +76,9 @@ inline void clock_apply(const ClockConfig &cfg)
     llbase::PendRunnable::init();
 }
 
-/// Last profile set with clock() - restored by clock_resume() (value copy).
-inline ClockConfig clock_normal = clock_pll64;
+/// Last profile set with clock() - restored by clock_resume(). Points to the
+/// profile constant in flash, so only the pointer lives in RAM.
+inline const ClockConfig *clock_normal = &clock_pll64;
 
 /// Enable the port clock of the given pin (GPIOA..GPIOD, GPIOF on STM32G0).
 inline void port_clock_enable(const llbase::gpio::Base &pin)
@@ -97,12 +98,18 @@ inline void port_clock_enable(const llbase::gpio::Base &pin)
 
 /**
  * @brief Set the system clock and remember the profile for clock_resume().
- * @param cfg Clock profile (default: maximum clock, clock_pll64).
+ *
+ * The profile is a reference template argument, so it has to be a constant
+ * with static storage duration (all clock_* profiles are) and stays in flash;
+ * only the pointer in detail::clock_normal is kept in RAM.
+ *
+ * @tparam Cfg Clock profile (default: maximum clock, clock_pll64).
  */
-inline void clock(const ClockConfig &cfg = clock_pll64)
+template <const ClockConfig &Cfg = clock_pll64>
+inline void clock()
 {
-    detail::clock_apply(cfg);
-    detail::clock_normal = cfg;
+    detail::clock_apply(Cfg);
+    detail::clock_normal = &Cfg;
 }
 
 /// Reduce the system clock for low-power operation (HSI 16 MHz, range 2).
@@ -115,11 +122,11 @@ inline void clock_low()
  * @brief Restore the system clock after clock_low() or a Stop mode.
  *
  * After Stop mode the controller resumes on HSI; call this after pwr::enter()
- * returns. Re-applies the profile last passed to clock().
+ * returns. Re-applies the profile last set with clock().
  */
 inline void clock_resume()
 {
-    detail::clock_apply(detail::clock_normal);
+    detail::clock_apply(*detail::clock_normal);
 }
 
 /**
